@@ -201,6 +201,7 @@ export type TabStore = {
   canGoBack?: boolean;
   canGoForward?: boolean;
   sessionId?: string;
+  clearAllTabs: () => void;
 };
 
 const DEFAULT_TABS = {
@@ -420,6 +421,33 @@ export const useTabStore = create<TabStore, any>(
           syncTabs();
         }
       },
+
+      clearAllTabs: () => {
+  const currentTabs = get().tabs;
+  currentTabs.forEach((tab) => {
+    const tabHistory = tabSessionHistory.getTabHistory(tab.id);
+
+    tabHistory.back.forEach((id) => TabSessionStorage.remove(id));
+    tabHistory.forward.forEach((id) => TabSessionStorage.remove(id));
+
+    tabSessionHistory.clearStackForTab(tab.id);
+  });
+
+  history.history = [];
+
+  const id = getId();
+
+  set({
+    tabs: [{ id }],
+    currentTab: id,
+    historyNew: [id]
+  });
+
+
+  get().newTabSession(id);
+
+  syncTabs("all");
+},
       newTab: (options) => {
         const id = getId();
         set({
